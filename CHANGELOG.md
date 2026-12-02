@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Move to pyproject.toml-based setup.
+- Store Zenodo metadata when downloading full deposits.
+
 
 ## [3.2.0] - 2026-11-11
 

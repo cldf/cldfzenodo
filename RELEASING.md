@@ -11,14 +11,13 @@
   pytest -m"integration"
   ```
 
-- Make sure flake8 as well as pylint with a score of 10 passes:
+- Make sure ruff passes:
   ```shell
-  flake8 src
-  pylint src
+  ruff check src
   ```
 
 - Update the version number, by removing the trailing `.dev0` in:
-  - `setup.cfg`
+  - `pyproject.toml`
   - `src/cldfzenodo/__init__.py`
   - `CHANGELOG.md`
 
@@ -46,7 +45,7 @@
   ```
 
 - Change version for the next release cycle, i.e. incrementing and adding .dev0
-  - `setup.cfg`
+  - `pyproject.toml`
   - `src/cldfzenodo/__init__.py`
 
 - Commit/push the version change:

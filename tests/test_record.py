@@ -93,7 +93,7 @@ def test_Record_multifile(record_factory, mocker, tmp_path):
     rec = record_factory('record_multifile.json')
     assert len(rec.download_urls) == 5
     mocker.patch('cldfzenodo.api.urllib.request.urlopen', Response)
-    assert len(list(rec.download(tmp_path / 'test').iterdir())) == 5
+    assert len(list(rec.download(tmp_path / 'test').iterdir())) == 6
 
 
 def test_Record_download_dataset(tmp_path, mocker, fixtures_dir, caplog, record):

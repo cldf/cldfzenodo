@@ -4,9 +4,10 @@ Zenodo deposit record, as described by the DCAT metadata.
 
 import io
 import re
+import json
 import shutil
 import logging
-from typing import Optional, Any, Callable, TYPE_CHECKING, Self
+from typing import Any, TYPE_CHECKING, Self
 import pathlib
 import zipfile
 import tempfile
@@ -14,6 +15,7 @@ import dataclasses
 import urllib.parse
 import urllib.request
 import warnings
+from collections.abc import Callable
 
 import nameparser
 from pycldf import iter_datasets, Source, Dataset
@@ -55,6 +57,7 @@ NS = dict(  # pylint: disable=R1735
     vcard="http://www.w3.org/2006/vcard/ns#",
     wdrs="http://www.w3.org/2007/05/powder-s#",
 )
+HTTP_OK = 200
 
 
 @dataclasses.dataclass
@@ -74,7 +77,7 @@ class GithubRepos:
     tag: str = None
 
     @classmethod
-    def from_url(cls, url: str) -> Optional["GithubRepos"]:
+    def from_url(cls, url: str) -> Self | None:
         """Instantiate a GithubRepos from a GitHub URL."""
         url = urllib.parse.urlparse(url)
         if url.netloc == "github.com":
@@ -82,7 +85,7 @@ class GithubRepos:
             return cls(
                 org=path[1],
                 name=path[2],
-                tag=path[4] if len(path) > 4 and path[3] == "tree" else None,
+                tag=path[4] if len(path) > 4 and path[3] == "tree" else None,  # noqa: PLR2004
             )
         return None
 
@@ -94,7 +97,7 @@ class GithubRepos:
         return f"https://github.com/{self.org}/{self.name}.git"
 
     @property
-    def release_url(self) -> Optional[str]:
+    def release_url(self) -> str | None:
         """
         :return: The URL of a zipped release on GitHub.
         """
@@ -149,15 +152,15 @@ class Record:  # pylint: disable=too-many-instance-attributes
     doi: str
     title: str
     creators: list[str] = dataclasses.field(default_factory=list)
-    year: Optional[str] = None
-    license: Optional[str] = None
+    year: str | None = None
+    license: str | None = None
     download_urls: list[str] = dataclasses.field(default_factory=list)
     keywords: list[str] = dataclasses.field(default_factory=list)
     communities: list[str] = dataclasses.field(default_factory=list)
-    github_repos: Optional[str] = None
+    github_repos: str | None = None
     closed_access: bool = False
-    version: Optional[str] = None
-    concept_doi: Optional[str] = None
+    version: str | None = None
+    concept_doi: str | None = None
     metadata: dict[str, Any] = dataclasses.field(default_factory=dict)
 
     def __post_init__(self):
@@ -166,7 +169,7 @@ class Record:  # pylint: disable=too-many-instance-attributes
 
         formatted = []
         for name in self.creators:
-            name = nameparser.parse(name)
+            name = nameparser.parse(name)  # noqa: PLW2901
             first = name.given
             if name.middle:
                 first += " " + name.middle
@@ -179,7 +182,7 @@ class Record:  # pylint: disable=too-many-instance-attributes
             assert self.closed_access, self.doi
 
     @property
-    def download_url(self) -> Optional[str]:
+    def download_url(self) -> str | None:
         """The first download URL specified for the record."""
         return self.download_urls[0] if self.download_urls else None
 
@@ -191,7 +194,7 @@ class Record:  # pylint: disable=too-many-instance-attributes
         return self.doi.replace("10.5281/zenodo.", "")
 
     @property
-    def version_tag(self) -> Optional[str]:  # pragma: no cover
+    def version_tag(self) -> str | None:  # pragma: no cover
         """The closest thing to a version tag, found for the record."""
         return self.version or (self.github_repos.tag if self.github_repos else None)
 
@@ -240,7 +243,7 @@ class Record:  # pylint: disable=too-many-instance-attributes
     def _download(url, dest, log=None):
         urlpath = pathlib.Path(urllib.parse.urlparse(url).path)
         with urllib.request.urlopen(url) as res:
-            if res.code == 200:
+            if res.code == HTTP_OK:
                 if log:
                     log.info("Downloading %s", url)
                 if urlpath.suffix == ".zip":
@@ -252,7 +255,7 @@ class Record:  # pylint: disable=too-many-instance-attributes
     def download(
             self,
             dest: str | pathlib.Path,
-            log: Optional[logging.Logger] = None,
+            log: logging.Logger | None = None,
             unwrap: bool = True,
             prefer_github: bool = True,
     ) -> pathlib.Path:
@@ -276,7 +279,7 @@ class Record:  # pylint: disable=too-many-instance-attributes
         else:
             for url in self.download_urls:
                 if url.endswith("/content"):
-                    url = url[: -len("/content")]  # pragma: no cover
+                    url = url[: -len("/content")]  # pragma: no cover  # noqa: PLW2901
                 self._download(url, dest, log=log)
         inner = list(dest.iterdir())
         if unwrap and is_empty and len(inner) == 1 and inner[0].is_dir():
@@ -284,15 +287,17 @@ class Record:  # pylint: disable=too-many-instance-attributes
             for p in inner[0].iterdir():
                 shutil.move(str(p), str(dest))
             inner[0].rmdir()
+        # Write Zenodo metadata to a file:
+        dest.joinpath('.zenodo_metadata.json').write_text(json.dumps(self.metadata, indent=2))
         return dest
 
     def download_dataset(
             self,
             dest: str | pathlib.Path,
-            condition: Optional[Callable[[Dataset], bool]] = None,
-            mdname: Optional[str] = None,
-            log: Optional[logging.Logger] = None,
-    ) -> Optional[Dataset]:
+            condition: Callable[[Dataset], bool] | None = None,
+            mdname: str | None = None,
+            log: logging.Logger | None = None,
+    ) -> Dataset | None:
         """Download a particular CLDF dataset contained in the Zenodo deposit."""
         with tempfile.TemporaryDirectory() as tmpdirname:
             for ds in iter_datasets(self.download(tmpdirname, log=log)):
@@ -300,7 +305,7 @@ class Record:  # pylint: disable=too-many-instance-attributes
                     return Dataset.from_metadata(ds.copy(dest, mdname=mdname))
         return None  # pragma: no cover
 
-    def get_bibtex(self, bibid: Optional[str] = None) -> str:
+    def get_bibtex(self, bibid: str | None = None) -> str:
         """Compose a BibTeX item from the metadata of the record."""
         src = Source(
             "misc",
