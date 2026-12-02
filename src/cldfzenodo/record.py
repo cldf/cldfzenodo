@@ -227,7 +227,6 @@ class Record:  # pylint: disable=too-many-instance-attributes
             lic = d["metadata"]["license"]
             kw["license"] = lic if isinstance(lic, str) else lic.get("identifier", lic.get("id"))
         for ri in d["metadata"].get("related_identifiers", []):
-            print(ri)
             if ri["relation"] == "isSupplementTo":
                 gh = GithubRepos.from_url(ri["identifier"])
                 if gh:
