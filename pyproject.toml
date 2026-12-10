@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cldfzenodo"
-version = "3.3.1.dev0"
+version = "3.4.0"
 description = "Functionality to retrieve CLDF datasets deposited on Zenodo."
 readme = "README.md"
 requires-python = ">=3.11"

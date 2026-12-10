@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## [3.3.4] - 2026-12-10
 
 Support authorized requests by accepting the name of an environment variable holding a Zenodo
 access token when instantiating an `Api` object.
