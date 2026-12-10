@@ -14,13 +14,12 @@ This command helps in this scenario as follows:
    - the (7-digit) deposit ID
    - the ACCESS TOKEN
 """
-import os
 import json
 
 import requests
 from clldutils.clilib import PathType
 
-from cldfzenodo.api import API
+from cldfzenodo.api import Api
 
 
 def register(parser):  # pylint: disable=C0116
@@ -40,10 +39,10 @@ def register(parser):  # pylint: disable=C0116
 
 
 def run(args):  # pylint: disable=C0116
-    r = API(
+    api = Api(token_envvar_name=args.access_token)
+    r = api(
         'deposit/depositions',
         id_=args.deposit_id,
-        params={'access_token': os.environ.get(args.access_token)},
         headers={"Content-Type": "application/json"})
     bucket_url = json.loads(r)['links']['bucket']
 
@@ -52,10 +51,8 @@ def run(args):  # pylint: disable=C0116
             r = requests.put(
                 f'{bucket_url}/{p.name}',
                 data=p.open('rb'),
-                headers={
-                    "Accept": "application/json",
-                    "Authorization": f"Bearer {os.environ.get(args.access_token)}",
-                    "Content-Type": "application/octet-stream"},
+                headers=api.add_authorization({
+                    "Accept": "application/json", "Content-Type": "application/octet-stream"}),
                 timeout=3600,
             )
             args.log.info('%s\tHTTP %s', p.name, r.status_code)

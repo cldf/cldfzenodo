@@ -35,13 +35,18 @@ def test_download(args, assertion, tmp_path, mocker, recwarn):
 
 def test_upload(fixtures_dir, mocker, capsys, caplog):
     from cldfzenodo.commands.upload import register, run
+    from cldfzenodo.api import Api
     def put(url, **kw):
         print(url)
         return mocker.Mock(status_code=201)
 
-    mocker.patch("cldfzenodo.commands.upload.API", lambda *_, **kw: '{"links":{"bucket":"bucket"}}')
+    class MockApi(Api):
+        def __call__(self, *args, **kwargs):
+            return '{"links":{"bucket":"bucket"}}'
+
+    mocker.patch("cldfzenodo.commands.upload.Api", MockApi)
     mocker.patch("cldfzenodo.commands.upload.requests.put", put)
-    mocker.patch("cldfzenodo.commands.upload.os.environ", {"TOKEN": "x"})
+    mocker.patch("cldfzenodo.api.os.environ", {"TOKEN": "x"})
 
     parser = argparse.ArgumentParser()
     register(parser)

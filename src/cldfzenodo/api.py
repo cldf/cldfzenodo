@@ -1,6 +1,7 @@
 """
 This module provides an API to retrieve CLDF datasets deposited on Zenodo.
 """
+import os
 import re
 import json
 import shlex
@@ -84,10 +85,16 @@ class Api:
     """An API to search Zenodo."""
 
     __base_url__ = "https://zenodo.org/api/"
-    __communities__ = {}  # We cash community identifiers.
+    __communities__ = {}  # We cache community identifiers.
 
-    def __init__(self, page_size: int = 25):
+    def __init__(self, page_size: int = 25, token_envvar_name: str | None = None):
         self.page_size = page_size
+        self.token = os.environ.get(token_envvar_name) if token_envvar_name else None
+
+    def add_authorization(self, headers: dict[str, str]):
+        if self.token:
+            headers['Authorization'] = f"Bearer {self.token}"
+        return headers
 
     def __call__(
         self,
@@ -109,6 +116,7 @@ class Api:
         """
         params = params or {}
         headers = headers or {}
+        self.add_authorization(headers)
         comps = urllib.parse.urlparse(
             self.__base_url__ + f"{what}{'/' + id_ if id_ else ''}"
         )

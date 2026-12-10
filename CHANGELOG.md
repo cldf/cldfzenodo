@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+Support authorized requests by accepting the name of an environment variable holding a Zenodo
+access token when instantiating an `Api` object.
+
+
 ## [3.3.0] - 2026-12-02
 
 - Move to pyproject.toml-based setup.
